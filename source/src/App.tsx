@@ -208,7 +208,7 @@ export default function App() {
           <span>•</span>
           <span>{t.teams}: {settings?.playerNames.length || 0}</span>
         </div>
-        <div className="flex items-center gap-3 text-slate-500"><a href={`privacy.html#${lang}`} target="_blank" rel="noreferrer" className="underline underline-offset-2 py-2">{t.privacy}</a><span>3 Darts v1.5</span></div>
+        <div className="flex items-center gap-3 text-slate-500"><a href={`privacy.html#${lang}`} target="_blank" rel="noreferrer" className="underline underline-offset-2 py-2">{t.privacy}</a><span>3 Darts v1.5.1</span></div>
       </footer>
 
       {/* Reset confirmation */}

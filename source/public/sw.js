@@ -1,5 +1,5 @@
 // Service worker: keeps the app working offline once opened.
-const CACHE = '3darts-v10';
+const CACHE = '3darts-v11';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png', './favicon.png', './privacy.html',
   './fonts/inter-latin.woff2', './fonts/inter-latin-ext.woff2', './fonts/jetbrains-mono-latin.woff2', './fonts/jetbrains-mono-latin-ext.woff2'];
 

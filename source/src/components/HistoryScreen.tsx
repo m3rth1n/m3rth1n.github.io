@@ -13,15 +13,18 @@ export default function HistoryScreen({ onClose }: { onClose: () => void }) {
   const [tab, setTab] = useState<'players' | 'matches'>('players');
   const [confirm, setConfirm] = useState(false);
 
-  // The phone's back button closes this page instead of the app
+  // The phone's back button closes this page instead of the app. CloseWatcher is used rather than
+  // history.pushState: an extra history entry would stop the Exit button from closing the app.
   useEffect(() => {
-    window.history.pushState({ stats: true }, '');
-    const pop = () => onClose();
-    window.addEventListener('popstate', pop);
+    const CW = (window as any).CloseWatcher;
+    let watcher: any = null;
+    try {
+      if (CW) { watcher = new CW(); watcher.onclose = () => onClose(); }
+    } catch {}
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
-      window.removeEventListener('popstate', pop);
+      if (watcher) { watcher.onclose = null; watcher.destroy(); }
       document.body.style.overflow = prev;
     };
   }, []);
@@ -37,7 +40,7 @@ export default function HistoryScreen({ onClose }: { onClose: () => void }) {
   return createPortal(
     <div className="fixed inset-0 z-40 bg-slate-50 text-slate-900 font-sans overflow-y-auto" id="history-screen">
       <div className="sticky top-0 bg-white border-b border-slate-200 px-3 py-2 flex items-center gap-3">
-        <button type="button" onClick={() => window.history.back()}
+        <button type="button" onClick={onClose}
           className="h-11 px-3.5 shrink-0 flex items-center gap-1.5 rounded-xl border-2 border-slate-300 bg-white text-slate-800 text-sm font-black cursor-pointer">
           <Undo2 className="w-4 h-4" /> {t.back}
         </button>

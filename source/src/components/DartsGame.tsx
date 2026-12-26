@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { AnimatePresence } from 'motion/react';
 import { Undo2, Redo2, Keyboard, Target, Volume2, VolumeX, Delete } from 'lucide-react';
 import { Player, GameSettings, GameSnapshot } from '../types';
-import { getCheckoutSuggestion } from '../utils/checkout';
+import { getCheckoutSuggestion, minDartsToFinish } from '../utils/checkout';
 import { useI18n } from '../i18n';
 import { vibrate } from '../utils/device';
 import Modal from './Modal';
@@ -47,16 +47,16 @@ function clone(g: GameSnapshot): GameSnapshot {
 const multValue = (m: Mult) => (m === 'D' ? 2 : m === 'T' ? 3 : 1);
 
 export function playerAverage(player: Player): number {
-  const valid = player.scoreHistory.filter((_, i) => !player.isBustHistory[i]);
-  if (valid.length === 0) return 0;
-  return Math.round((valid.reduce((s, x) => s + x, 0) / valid.length) * 10) / 10;
+  // Standard 3-dart average: points scored / darts thrown x 3 (busts score 0 but their darts count)
+  if (!player.dartsThrown) return 0;
+  return Math.round((player.scoreHistory.reduce((s, x) => s + x, 0) / player.dartsThrown) * 30) / 10;
 }
 
 export default function DartsGame({ settings, initial, onChange, onGameFinished, onReset }: DartsGameProps) {
   const { t, speechLang } = useI18n();
 
   const [game, setGame] = useState<GameSnapshot>(() =>
-    initial ? clone(initial.game) : { players: freshPlayers(settings), currentPlayerIndex: 0, legStarterIndex: 0, legNumber: 1 }
+    initial ? clone(initial.game) : { players: freshPlayers(settings), currentPlayerIndex: settings.starterIndex ?? 0, legStarterIndex: settings.starterIndex ?? 0, legNumber: 1 }
   );
   const [history, setHistory] = useState<GameSnapshot[]>(() => (initial ? initial.history : []));
   const [redoStack, setRedoStack] = useState<GameSnapshot[]>([]);
@@ -69,6 +69,9 @@ export default function DartsGame({ settings, initial, onChange, onGameFinished,
 
   const [banner, setBanner] = useState<{ text: string; kind: 'bust' | 'leg' } | null>(null);
   const bannerTimer = useRef<number | undefined>(undefined);
+  const finishTimers = useRef<number[]>([]);
+  const lastCommit = useRef(0);
+  const quickTimer = useRef<number | undefined>(undefined);
   const [pending, setPending] = useState<Pending>(null);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(() => {
     try { return localStorage.getItem(SOUND_KEY) !== 'off'; } catch { return true; }
@@ -83,11 +86,12 @@ export default function DartsGame({ settings, initial, onChange, onGameFinished,
     onChange(game, history);
   }, [game, history]);
 
-  const speak = (text: string) => {
+  // `interrupt` cuts what is being said; otherwise the sentence waits for its turn
+  const speak = (text: string, interrupt = false) => {
     if (!soundEnabled) return;
     try {
       if (!('speechSynthesis' in window)) return;
-      window.speechSynthesis.cancel();
+      if (interrupt) window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
       u.lang = speechLang;
       const voice = window.speechSynthesis.getVoices().find(v => v.lang.replace('_', '-').toLowerCase().startsWith(speechLang.slice(0, 2)));
@@ -125,11 +129,26 @@ export default function DartsGame({ settings, initial, onChange, onGameFinished,
     setMultiplier('S');
   };
 
+  const cancelTimers = () => {
+    finishTimers.current.forEach(id => window.clearTimeout(id));
+    finishTimers.current = [];
+    window.clearTimeout(quickTimer.current);
+    quickTimer.current = undefined;
+  };
+  useEffect(() => cancelTimers, []);
+
+  const finishGame = (finalPlayers: Player[], winnerName: string) => {
+    setFinished(true);
+    speak(t.sayWinsGame(winnerName));
+    finishTimers.current.push(window.setTimeout(() => onGameFinished(finalPlayers), 1800));
+  };
+
   const isValidScore = (score: number) => score >= 0 && score <= 180 && !UNOBTAINABLE.includes(score);
 
   // Records a finished turn. `score` is what counts (0 if not opened), `isBust` cancels it.
-  const commitTurn = (score: number, isBust: boolean, openedNow: boolean) => {
-    if (finished) return;
+  const commitTurn = (score: number, isBust: boolean, openedNow: boolean, dartsUsed = 3) => {
+    if (finished || Date.now() - lastCommit.current < 350) return; // ignore accidental double taps
+    lastCommit.current = Date.now();
     setHistory(h => [...h, clone(game)]);
     setRedoStack([]);
     resetInputs();
@@ -142,18 +161,19 @@ export default function DartsGame({ settings, initial, onChange, onGameFinished,
       scoreHistory: [...p.scoreHistory, isBust ? 0 : score],
       isBustHistory: [...p.isBustHistory, isBust],
       currentScore: isBust ? oldScore : newScore,
-      dartsThrown: p.dartsThrown + 3,
+      dartsThrown: p.dartsThrown + dartsUsed,
       highestTurnScore: isBust ? p.highestTurnScore : Math.max(p.highestTurnScore, score),
+      bestCheckout: !isBust && newScore === 0 ? Math.max(p.bestCheckout || 0, oldScore) : p.bestCheckout || 0,
       hasOpened: p.hasOpened || openedNow,
     };
     let nextPlayers = players.map((x, i) => (i === currentPlayerIndex ? updatedPlayer : x));
 
     if (isBust) {
       showBanner(t.bustMessage(p.name, oldScore), 'bust');
-      speak(t.sayBust);
+      speak(t.sayBust, true);
       vibrate([90, 60, 90]);
     } else {
-      speak(score === 180 ? t.say180 : score === 0 ? t.sayZero : t.sayPoints(score));
+      speak(score === 180 ? t.say180 : score === 0 ? t.sayZero : t.sayPoints(score), true);
     }
 
     // Leg won
@@ -164,9 +184,7 @@ export default function DartsGame({ settings, initial, onChange, onGameFinished,
 
       if (winner.legsWon >= settings.legsToWin) {
         setGame({ ...game, players: nextPlayers });
-        setFinished(true);
-        setTimeout(() => speak(t.sayWinsGame(winner.name)), 700);
-        setTimeout(() => onGameFinished(nextPlayers), 1800);
+        finishGame(nextPlayers, winner.name);
         return;
       }
 
@@ -180,7 +198,7 @@ export default function DartsGame({ settings, initial, onChange, onGameFinished,
       }));
       setGame({ players: nextPlayers, currentPlayerIndex: starter, legStarterIndex: starter, legNumber: game.legNumber + 1 });
       showBanner(t.legWonBanner(winner.name), 'leg', 3500);
-      setTimeout(() => speak(t.sayWinsLeg(winner.name)), 700);
+      speak(t.sayWinsLeg(winner.name));
       return;
     }
 
@@ -192,8 +210,11 @@ export default function DartsGame({ settings, initial, onChange, onGameFinished,
     const newScore = currentPlayer.currentScore - score;
     if (newScore < 0 || (settings.doubleOut && newScore === 1)) {
       commitTurn(score, true, openedNow);
-    } else if (newScore === 0 && settings.doubleOut) {
-      setPending({ kind: 'out', score });
+    } else if (newScore === 0) {
+      const min = minDartsToFinish(score, settings.doubleOut);
+      if (min === null) commitTurn(score, true, openedNow); // e.g. 159: cannot end on a double
+      else if (!settings.doubleOut && min === 3) commitTurn(score, false, openedNow);
+      else setPending({ kind: 'out', score });
     } else {
       commitTurn(score, false, openedNow);
     }
@@ -209,7 +230,7 @@ export default function DartsGame({ settings, initial, onChange, onGameFinished,
     evaluateTotal(score, false);
   };
 
-  const answerPending = (yes: boolean) => {
+  const answerPending = (yes: boolean, dartsUsed = 3) => {
     const p = pending;
     setPending(null);
     if (!p) return;
@@ -217,7 +238,7 @@ export default function DartsGame({ settings, initial, onChange, onGameFinished,
       if (yes) evaluateTotal(p.score, true);
       else commitTurn(0, false, false); // no double hit: the turn scores nothing
     } else {
-      commitTurn(p.score, !yes, false);
+      commitTurn(p.score, !yes, false, dartsUsed);
     }
   };
 
@@ -233,26 +254,27 @@ export default function DartsGame({ settings, initial, onChange, onGameFinished,
   };
 
   const handleQuickScore = (score: number) => {
+    if (quickTimer.current !== undefined || Date.now() - lastCommit.current < 350) return;
     vibrate(8);
     setTurnTotalInput(String(score));
-    setTimeout(() => submitTotal(score), 120);
+    quickTimer.current = window.setTimeout(() => { quickTimer.current = undefined; submitTotal(score); }, 120);
   };
 
   // ----- Dart by dart mode -----
   const handleAddDart = (val: number) => {
-    if (dartsSelected.length >= 3) return;
+    if (dartsDone) return;
     vibrate(8);
     setDartsSelected(prev => [...prev, { val, mult: multiplier }]);
     setMultiplier('S');
   };
 
-  const confirmDarts = () => {
-    if (dartsSelected.length === 0 || finished) return;
+  const evalDarts = () => {
     let remaining = currentPlayer.currentScore;
     let opened = currentPlayer.hasOpened;
     let openedNow = false;
     let counted = 0;
     let isBust = false;
+    let closed = false;
 
     for (const d of dartsSelected) {
       const value = d.val * multValue(d.mult);
@@ -269,10 +291,20 @@ export default function DartsGame({ settings, initial, onChange, onGameFinished,
       if (remaining < 0 || (settings.doubleOut && remaining === 1)) { isBust = true; break; }
       if (remaining === 0) {
         if (settings.doubleOut && d.mult !== 'D') isBust = true;
+        else closed = true;
         break;
       }
     }
-    commitTurn(counted, isBust, openedNow);
+    return { counted, remaining, opened, openedNow, isBust, closed };
+  };
+
+  // Live result of the darts entered so far
+  const live = evalDarts();
+  const dartsDone = dartsSelected.length >= 3 || live.isBust || live.closed;
+
+  const confirmDarts = () => {
+    if (dartsSelected.length === 0 || finished) return;
+    commitTurn(live.counted, live.isBust, live.openedNow, live.closed ? dartsSelected.length : 3);
   };
 
   const currentDartsSum = dartsSelected.reduce((s, d) => s + d.val * multValue(d.mult), 0);
@@ -281,27 +313,36 @@ export default function DartsGame({ settings, initial, onChange, onGameFinished,
   const handleUndo = () => {
     if (history.length === 0) return;
     vibrate(15);
+    cancelTimers();
+    setPending(null);
     setRedoStack(r => [...r, clone(game)]);
     setGame(history[history.length - 1]);
     setHistory(h => h.slice(0, -1));
     setFinished(false);
     setBanner(null);
     resetInputs();
-    speak(t.sayUndo);
+    speak(t.sayUndo, true);
   };
 
   const handleRedo = () => {
     if (redoStack.length === 0) return;
     vibrate(15);
     setHistory(h => [...h, clone(game)]);
-    setGame(redoStack[redoStack.length - 1]);
+    const next = redoStack[redoStack.length - 1];
+    setGame(next);
     setRedoStack(r => r.slice(0, -1));
     setBanner(null);
     resetInputs();
-    speak(t.sayRedo);
+    speak(t.sayRedo, true);
+    const winner = next.players.find(p => p.legsWon >= settings.legsToWin);
+    if (winner) finishGame(next.players, winner.name);
   };
 
-  const checkout = currentPlayer.hasOpened ? getCheckoutSuggestion(currentPlayer.currentScore, settings.doubleOut) : '';
+  const dartMode = inputType === 'darts';
+  const shownOpened = live.opened;
+  const shownScore = live.isBust ? currentPlayer.currentScore : live.remaining;
+  const checkout = shownOpened && !dartsDone
+    ? getCheckoutSuggestion(shownScore, settings.doubleOut, 3 - dartsSelected.length) : '';
   const typed = turnTotalInput === '' ? null : parseInt(turnTotalInput);
   const typedInvalid = typed !== null && !isValidScore(typed);
   const progressPct = Math.min(100, Math.max(0, Math.round(((settings.initialScore - currentPlayer.currentScore) / settings.initialScore) * 100)));
@@ -351,18 +392,23 @@ export default function DartsGame({ settings, initial, onChange, onGameFinished,
               <span className="hidden lg:inline">{t.turnOf}: </span>{currentPlayer.name}
             </p>
           </div>
-          <h3 className="shrink-0 text-6xl lg:text-[130px] font-black leading-none tracking-tighter text-slate-950 font-mono">
-            {currentPlayer.currentScore}
+          <h3 className="shrink-0 text-6xl lg:text-[130px] font-black leading-none tracking-tighter text-slate-950 font-mono" id="hero-score">
+            {shownScore}
           </h3>
         </div>
 
-        {(!currentPlayer.hasOpened || checkout) && (
-          <div className="flex items-center justify-center mt-2 lg:mt-3">
-            {!currentPlayer.hasOpened ? (
+        {/* In dart-by-dart mode the row keeps its height, so the keys never move while typing */}
+        {(!shownOpened || checkout || dartMode) && (
+          <div className="flex items-center justify-center mt-2 lg:mt-3 min-h-[38px]">
+            {live.isBust ? (
+              <span className="inline-block bg-rose-50 border border-rose-400 text-rose-700 rounded-xl px-3 py-1.5 text-sm font-black">{t.bustUpper}</span>
+            ) : live.closed ? (
+              <span className="inline-block bg-emerald-600 text-white rounded-xl px-3 py-1.5 text-sm font-black">{t.closed}</span>
+            ) : !shownOpened ? (
               <span className="inline-block bg-amber-50 border border-amber-300 text-amber-800 rounded-xl px-3 py-1.5 text-sm font-bold">
                 {t.notOpened}
               </span>
-            ) : (
+            ) : checkout && (
               <div className="w-full lg:w-auto flex items-center justify-center gap-2 bg-emerald-50 border border-emerald-500/30 rounded-xl px-3 py-1.5">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">{t.checkout}</span>
                 <span className="text-base lg:text-lg font-mono font-black text-slate-950">{checkout}</span>
@@ -410,7 +456,11 @@ export default function DartsGame({ settings, initial, onChange, onGameFinished,
 
         <div className={`border-2 rounded-xl px-3 py-1 flex justify-between items-center ${typedInvalid && inputType === 'total' ? 'border-rose-400 bg-rose-50' : 'border-slate-300 bg-white'}`}>
           <span className="text-[11px] font-bold text-slate-600 uppercase tracking-widest">
-            {inputType === 'total' ? t.turnTotal : t.dartsSum}
+            {inputType === 'total' ? t.turnTotal : dartsSelected.length === 0 ? t.dartsSum : (
+              <span id="live-hint" className={`text-base normal-case tracking-normal font-mono font-black ${live.isBust ? 'text-rose-700' : 'text-slate-950'}`}>
+                {live.isBust ? t.bustUpper : live.closed ? t.closed : `→ ${shownScore}${checkout ? `  ${checkout}` : ''}`}
+              </span>
+            )}
           </span>
           <span className={`text-2xl sm:text-3xl font-mono font-black ${typedInvalid && inputType === 'total' ? 'text-rose-600' : 'text-emerald-700'}`}>
             {inputType === 'total' ? (turnTotalInput || '0') : currentDartsSum}
@@ -483,16 +533,16 @@ export default function DartsGame({ settings, initial, onChange, onGameFinished,
 
             <div className="grid grid-cols-5 gap-1.5">
               {Array.from({ length: 20 }, (_, i) => i + 1).map(num => (
-                <button key={num} type="button" disabled={dartsSelected.length >= 3} onClick={() => handleAddDart(num)}
+                <button key={num} type="button" disabled={dartsDone} onClick={() => handleAddDart(num)}
                   className="h-12 bg-slate-50 hover:bg-slate-100 active:bg-emerald-600 active:text-white disabled:opacity-30 text-slate-950 font-black text-lg rounded-xl border border-slate-300 cursor-pointer">
                   {num}
                 </button>
               ))}
-              <button type="button" disabled={dartsSelected.length >= 3 || multiplier === 'T'} onClick={() => handleAddDart(25)}
+              <button type="button" disabled={dartsDone || multiplier === 'T'} onClick={() => handleAddDart(25)}
                 className="h-12 col-span-2 bg-rose-50 border border-rose-300 hover:bg-rose-100 text-rose-700 disabled:opacity-30 font-black text-sm rounded-xl cursor-pointer">
                 {multiplier === 'D' ? t.dBull : t.bull}
               </button>
-              <button type="button" disabled={dartsSelected.length >= 3} onClick={() => handleAddDart(0)}
+              <button type="button" disabled={dartsDone} onClick={() => handleAddDart(0)}
                 className="h-12 col-span-3 bg-slate-100 border border-slate-300 text-slate-700 hover:bg-slate-200 disabled:opacity-30 font-black text-sm rounded-xl cursor-pointer">
                 {t.miss}
               </button>
@@ -603,13 +653,33 @@ export default function DartsGame({ settings, initial, onChange, onGameFinished,
                 <Target className="w-7 h-7" />
               </div>
               <h3 className="text-xl font-black text-slate-900">
-                {pending.kind === 'out' ? t.confirmDoubleOutTitle : t.confirmDoubleInTitle}
+                {pending.kind === 'in' ? t.confirmDoubleInTitle : settings.doubleOut ? t.confirmDoubleOutTitle : t.howManyDarts}
               </h3>
-              <p className="text-sm text-slate-600 leading-relaxed">
-                {pending.kind === 'out' ? t.confirmDoubleOutText(currentPlayer.name) : t.confirmDoubleInText(currentPlayer.name)}
-              </p>
+              {(pending.kind === 'in' || settings.doubleOut) && (
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  {pending.kind === 'out' ? t.confirmDoubleOutText(currentPlayer.name) : t.confirmDoubleInText(currentPlayer.name)}
+                </p>
+              )}
               {pending.kind === 'in' && <p className="text-xs text-slate-500 italic">{t.confirmDoubleInHint}</p>}
             </div>
+            {pending.kind === 'out' ? (
+              <div className="space-y-2.5" id="finish-darts">
+                {settings.doubleOut && <p className="text-sm font-black text-slate-900 text-center">{t.yesHowMany}</p>}
+                <div className="grid grid-cols-3 gap-2">
+                  {[1, 2, 3].map(n => (
+                    <button key={n} type="button" disabled={n < (minDartsToFinish(pending.score, settings.doubleOut) || 3)} onClick={() => answerPending(true, n)}
+                      className="h-14 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-25 text-white font-black text-2xl rounded-xl cursor-pointer">
+                      {n}
+                    </button>
+                  ))}
+                </div>
+                {settings.doubleOut && (
+                  <button type="button" onClick={() => answerPending(false)} className="w-full h-12 bg-slate-100 hover:bg-slate-200 text-slate-800 font-black text-base rounded-xl border border-slate-300 cursor-pointer">
+                    {t.no}
+                  </button>
+                )}
+              </div>
+            ) : (
             <div className="grid grid-cols-2 gap-3">
               <button type="button" onClick={() => answerPending(false)} className="h-14 bg-slate-100 hover:bg-slate-200 text-slate-800 font-black text-base rounded-xl border border-slate-300 cursor-pointer">
                 {t.no}
@@ -618,6 +688,7 @@ export default function DartsGame({ settings, initial, onChange, onGameFinished,
                 {t.yes}
               </button>
             </div>
+            )}
             <button type="button" onClick={() => setPending(null)} className="w-full h-10 text-sm text-slate-500 underline cursor-pointer">
               {t.cancel}
             </button>

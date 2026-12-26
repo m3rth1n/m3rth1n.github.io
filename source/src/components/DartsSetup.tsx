@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Plus, Play, Users, Trash2, Check, Download, CheckCircle2, Coffee, Target } from 'lucide-react';
+import { Plus, Play, Users, Trash2, Check, Download, CheckCircle2, Coffee, Target, TrendingDown } from 'lucide-react';
 import { GameSettings } from '../types';
 import { useI18n, isDefaultName } from '../i18n';
 import { DONATION_URL } from '../config';
 import Modal from './Modal';
+import HistoryScreen from './HistoryScreen';
 
 interface DartsSetupProps {
   onStartGame: (settings: GameSettings) => void;
@@ -46,6 +47,7 @@ export default function DartsSetup({ onStartGame }: DartsSetupProps) {
   const [legsToWin, setLegsToWin] = useState<number>(last.legsToWin ?? 1);
   const [newPlayerName, setNewPlayerName] = useState<string>('');
   const [showInstallGuide, setShowInstallGuide] = useState<boolean>(false);
+  const [showHistory, setShowHistory] = useState<boolean>(false);
   const [showCoffee, setShowCoffee] = useState<boolean>(false);
 
   // PWA installation state
@@ -279,6 +281,17 @@ export default function DartsSetup({ onStartGame }: DartsSetupProps) {
         <Play className="w-5 h-5 fill-current" />
         {t.startGame}
       </button>
+
+      <button
+        type="button"
+        id="history-btn"
+        onClick={() => setShowHistory(true)}
+        className="w-full h-12 bg-white hover:bg-slate-100 text-slate-800 font-bold text-sm rounded-xl border-2 border-slate-300 flex items-center justify-center gap-2 cursor-pointer"
+      >
+        <TrendingDown className="w-4 h-4 text-emerald-600" />
+        {t.historyTitle}
+      </button>
+      {showHistory && <HistoryScreen onClose={() => setShowHistory(false)} />}
 
       {/* Install + coffee */}
       <div className="pt-3 border-t border-slate-100 space-y-3">

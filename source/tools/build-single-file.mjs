@@ -53,7 +53,6 @@ for (const t of fs.readFileSync(path.join(here, 'shims/lucide.js'), 'utf8').spli
 const css = compiler.build([...cands]);
 
 // 3) HTML
-const fonts = 'https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&family=JetBrains+Mono:wght@400;500;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap';
 const html = `<!doctype html>
 <html lang="it">
 <head>
@@ -61,7 +60,6 @@ const html = `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>3 Darts – Segnapunti freccette</title>
 <meta name="theme-color" content="#10b981" />
-<link rel="stylesheet" href="${fonts}">
 <style>${css}</style>
 </head>
 <body class="bg-slate-50">

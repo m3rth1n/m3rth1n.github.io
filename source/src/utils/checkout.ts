@@ -44,7 +44,7 @@ const CHECKOUT_MAP: Record<number, string> = {
   122: "T18 • T20 • D4",
   121: "T20 • T11 • D14",
   120: "T20 • S20 • D20",
-  119: "T19 • S12 • D25",
+  119: "T19 • S12 • Bull",
   118: "T20 • S18 • D20",
   117: "T20 • S17 • D20",
   116: "T20 • S16 • D20",
@@ -198,11 +198,39 @@ function singleOutSuggestion(score: number): string {
   return '';
 }
 
+// Finishing darts, preferred doubles first
+const FINISH_DOUBLES: { label: string; value: number }[] = [
+  ...[20, 16, 18, 12, 10, 8, 14, 6, 4, 2, 19, 17, 15, 13, 11, 9, 7, 5, 3, 1].map(n => ({ label: `D${n}`, value: 2 * n })),
+  { label: 'Bull', value: 50 },
+];
+
+function doubleOutWithin(score: number, darts: number): string {
+  const last = FINISH_DOUBLES.find(d => d.value === score);
+  if (last) return last.label;
+  if (darts < 2) return '';
+  for (const d of FINISH_DOUBLES) {
+    const r = score - d.value;
+    const first = SETUP_DARTS.filter(a => a.value === r).pop(); // a single is easier than a treble
+    if (first) return `${first.label} • ${d.label}`;
+  }
+  return '';
+}
+
+const routeLength = (route: string) => route.split(' • ').length;
+
 /**
- * Returns how to check out the given score, or "" when it cannot be done with 3 darts.
+ * Returns how to check out the given score with the darts left in hand,
+ * or "" when it cannot be done.
  */
-export function getCheckoutSuggestion(score: number, doubleOut: boolean): string {
-  if (score <= 0) return '';
-  if (doubleOut) return CHECKOUT_MAP[score] || '';
-  return singleOutSuggestion(score);
+export function getCheckoutSuggestion(score: number, doubleOut: boolean, dartsLeft = 3): string {
+  if (score <= 0 || dartsLeft <= 0) return '';
+  const best = doubleOut ? CHECKOUT_MAP[score] || '' : singleOutSuggestion(score);
+  if (!best || routeLength(best) <= dartsLeft) return best;
+  return doubleOut ? doubleOutWithin(score, dartsLeft) : ''; // single out routes are already the shortest
+}
+
+/** Fewest darts that can finish `score`, or null when it is impossible in one turn. */
+export function minDartsToFinish(score: number, doubleOut: boolean): number | null {
+  for (const n of [1, 2, 3]) if (getCheckoutSuggestion(score, doubleOut, n)) return n;
+  return null;
 }

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { AnimatePresence } from 'motion/react';
 import { LogOut, RotateCcw } from 'lucide-react';
 import DartsSetup from './components/DartsSetup';
@@ -9,6 +9,7 @@ import Modal from './components/Modal';
 import logo from './assets/logo.png';
 import { GameSettings, GameSnapshot, Player, SavedGame } from './types';
 import { useI18n } from './i18n';
+import { addMatch, removeMatch } from './utils/archive';
 import { keepScreenOn } from './utils/device';
 
 const LOCAL_STORAGE_KEY = 'segnapunti_freccette_game_v2';
@@ -32,14 +33,22 @@ function clearSaved() {
 export default function App() {
   const { t, lang } = useI18n();
   const [saved] = useState<SavedGame | null>(loadSaved);
-  const [phase, setPhase] = useState<'setup' | 'playing' | 'finished'>(saved ? 'playing' : 'setup');
+  // The app may have been closed right after the winning dart
+  const [savedFinished] = useState(() => !!saved && saved.game.players.some(p => p.legsWon >= saved.settings.legsToWin));
+  const [phase, setPhase] = useState<'setup' | 'playing' | 'finished'>(savedFinished ? 'finished' : saved ? 'playing' : 'setup');
   const [settings, setSettings] = useState<GameSettings | null>(saved ? saved.settings : null);
   const [players, setPlayers] = useState<Player[]>(saved ? saved.game.players : []);
   const [resumeData, setResumeData] = useState<{ game: GameSnapshot; history: GameSnapshot[] } | null>(
     saved ? { game: saved.game, history: saved.history || [] } : null
   );
   const [gameKey, setGameKey] = useState(0);
-  const [showResumed, setShowResumed] = useState<boolean>(!!saved);
+  const [showResumed, setShowResumed] = useState<boolean>(!!saved && !savedFinished);
+  const lastHistory = useRef<GameSnapshot[]>(saved?.history || []);
+  const matchId = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (savedFinished && saved) handleGameFinished(saved.game.players);
+  }, []);
   const [showConfirmReset, setShowConfirmReset] = useState(false);
   const [showExitModal, setShowExitModal] = useState(false);
 
@@ -72,6 +81,7 @@ export default function App() {
   // Called by DartsGame after every turn: saves the whole game so it survives reloads
   const handleGameChange = (game: GameSnapshot, history: GameSnapshot[]) => {
     if (!settings) return;
+    lastHistory.current = history;
     setPlayers(game.players);
     try {
       const data: SavedGame = { phase: 'playing', settings, game, history: history.slice(-60) };
@@ -85,6 +95,24 @@ export default function App() {
     setPlayers(finalPlayers);
     setPhase('finished');
     clearSaved();
+    if (settings) matchId.current = addMatch(settings, finalPlayers);
+  };
+
+  // From the final ranking back to the turn before the winning one
+  const undoFinish = () => {
+    const h = lastHistory.current;
+    if (h.length === 0) return;
+    if (matchId.current) removeMatch(matchId.current);
+    matchId.current = null;
+    setResumeData({ game: h[h.length - 1], history: h.slice(0, -1) });
+    setGameKey(k => k + 1);
+    setPhase('playing');
+  };
+
+  // Same players and rules; the next player throws first
+  const rematch = () => {
+    if (!settings) return;
+    handleStartGame({ ...settings, starterIndex: ((settings.starterIndex ?? 0) + 1) % settings.playerNames.length });
   };
 
   const backToSetup = () => {
@@ -139,7 +167,7 @@ export default function App() {
 
       {/* Resumed game toast */}
       {showResumed && phase === 'playing' && (
-        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-xl max-w-[90vw] text-center">
+        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none bg-slate-900 text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-xl max-w-[90vw] text-center">
           {t.resumeNotice}
         </div>
       )}
@@ -167,6 +195,8 @@ export default function App() {
               players={players}
               settings={settings}
               onRestart={backToSetup}
+              onRematch={rematch}
+              onUndo={lastHistory.current.length > 0 ? undoFinish : undefined}
             />
           )}
         </AnimatePresence>
@@ -178,7 +208,7 @@ export default function App() {
           <span>•</span>
           <span>{t.teams}: {settings?.playerNames.length || 0}</span>
         </div>
-        <div className="flex items-center gap-3 text-slate-500"><a href={`privacy.html#${lang}`} target="_blank" rel="noreferrer" className="underline underline-offset-2 py-2">{t.privacy}</a><span>3 Darts v1.4</span></div>
+        <div className="flex items-center gap-3 text-slate-500"><a href={`privacy.html#${lang}`} target="_blank" rel="noreferrer" className="underline underline-offset-2 py-2">{t.privacy}</a><span>3 Darts v1.5</span></div>
       </footer>
 
       {/* Reset confirmation */}

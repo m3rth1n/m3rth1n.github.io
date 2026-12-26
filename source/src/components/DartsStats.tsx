@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { Trophy, RefreshCw, Star, TrendingDown, Target } from 'lucide-react';
+import { Trophy, RefreshCw, RotateCcw, Undo2, Star, TrendingDown, Target } from 'lucide-react';
 import { Player, GameSettings } from '../types';
 import { useI18n } from '../i18n';
 import { playerAverage } from './DartsGame';
@@ -9,10 +9,12 @@ interface DartsStatsProps {
   players: Player[];
   settings: GameSettings;
   onRestart: () => void;
+  onRematch: () => void;
+  onUndo?: () => void;
   key?: string;
 }
 
-export default function DartsStats({ players, settings, onRestart }: DartsStatsProps) {
+export default function DartsStats({ players, settings, onRestart, onRematch, onUndo }: DartsStatsProps) {
   const { t } = useI18n();
   const legsToWin = settings.legsToWin || 1;
   const multiLeg = legsToWin > 1;
@@ -229,6 +231,23 @@ export default function DartsStats({ players, settings, onRestart }: DartsStatsP
             {t.winnerText}
           </p>
         </div>
+
+        <div className="relative max-w-sm mx-auto space-y-2">
+          <button type="button" id="rematch-btn" onClick={onRematch}
+            className="w-full h-14 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-base rounded-xl shadow-md flex items-center justify-center gap-2 cursor-pointer uppercase">
+            <RefreshCw className="w-5 h-5" /> {t.rematch}
+          </button>
+          <button type="button" id="new-game-btn" onClick={onRestart}
+            className="w-full h-12 bg-white hover:bg-slate-100 text-slate-800 font-bold text-sm rounded-xl border-2 border-slate-300 flex items-center justify-center gap-2 cursor-pointer">
+            <RotateCcw className="w-4 h-4" /> {t.newGame}
+          </button>
+          {onUndo && (
+            <button type="button" id="undo-finish-btn" onClick={onUndo}
+              className="w-full h-11 text-sm font-semibold text-sky-700 flex items-center justify-center gap-2 cursor-pointer">
+              <Undo2 className="w-4 h-4" /> {t.undo}
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Main Leaderboard & Performance Analysis */}
@@ -334,19 +353,6 @@ export default function DartsStats({ players, settings, onRestart }: DartsStatsP
                 })()}
               </div>
             </div>
-          </div>
-
-          {/* Quick Restart and Settings Button */}
-          <div className="pt-2">
-            <button
-              type="button"
-              id="rematch-btn"
-              onClick={onRestart}
-              className="w-full h-14 bg-emerald-600 hover:bg-emerald-700 text-white font-black tracking-wider text-xs rounded-xl transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99] uppercase"
-            >
-              <RefreshCw className="w-4 h-4" />
-              {t.newGame}
-            </button>
           </div>
         </div>
       </div>

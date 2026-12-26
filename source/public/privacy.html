@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>3 Darts – Privacy</title>
+<meta name="theme-color" content="#10b981" />
+<link rel="icon" type="image/png" href="favicon.png" />
+<style>
+  :root { --bg:#f8fafc; --card:#ffffff; --text:#0f172a; --muted:#475569; --line:#e2e8f0; --accent:#059669; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0f172a; --card:#1e293b; --text:#f1f5f9; --muted:#94a3b8; --line:#334155; --accent:#34d399; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  header { display:flex; align-items:center; gap:12px; padding:16px; border-bottom:1px solid var(--line); background:var(--card); position:sticky; top:0; }
+  header img { width:40px; height:40px; border-radius:10px; }
+  header b { font-size:18px; letter-spacing:.02em; }
+  header b span { color:var(--accent); }
+  select { margin-left:auto; font:inherit; padding:8px 10px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--text); min-height:44px; }
+  main { max-width:720px; margin:0 auto; padding:20px 16px 48px; }
+  h1 { font-size:26px; line-height:1.25; margin:8px 0 4px; }
+  .date { color:var(--muted); font-size:14px; margin-bottom:20px; }
+  h2 { font-size:18px; margin:24px 0 6px; }
+  p, li { color:var(--text); }
+  ul { padding-left:20px; }
+  .box { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin:16px 0; }
+</style>
+</head>
+<body>
+<header>
+  <img src="icon-192.png" alt="" />
+  <b>3 <span>DARTS</span></b>
+  <select id="lang" aria-label="Language"></select>
+</header>
+<main id="content"></main>
+<script>
+var UPDATED = '2026-10-19';
+var L = {
+ it: { name:'Italiano', title:'Informativa sulla privacy', date:'Ultimo aggiornamento', summary:'In breve: 3 Darts non raccoglie, non invia e non vende nessun dato personale. Non ci sono account, pubblicità né statistiche di utilizzo.',
+  s:[['Chi siamo','3 Darts è un\'app gratuita per segnare i punti nelle partite a freccette, realizzata da uno sviluppatore indipendente.'],
+     ['Dati raccolti','Nessuno. L\'app non chiede registrazione, non usa account e non raccoglie nomi, email, posizione, contatti o identificativi del dispositivo.'],
+     ['Dati salvati sul tuo telefono','Per funzionare l\'app salva solo sul tuo dispositivo: la partita in corso, i nomi delle squadre che scrivi, la lingua scelta e le impostazioni (voce, regole). Questi dati non lasciano mai il telefono e puoi cancellarli disinstallando l\'app o cancellandone i dati.'],
+     ['Voce','Gli annunci vocali usano la sintesi vocale integrata nel telefono. L\'app non usa il microfono e non registra audio.'],
+     ['Servizi esterni','Per mostrare i caratteri tipografici l\'app può scaricarli da Google Fonts: in quel momento Google riceve l\'indirizzo IP del dispositivo, come avviene per qualsiasi sito web. Il pulsante facoltativo "Offrimi un caffè" apre PayPal: eventuali donazioni sono gestite interamente da PayPal secondo la sua informativa sulla privacy, e l\'app non riceve i tuoi dati di pagamento.'],
+     ['Bambini','L\'app non è rivolta ai bambini e non raccoglie dati di nessuno, minori compresi.'],
+     ['Modifiche','Se questa informativa cambia, la versione aggiornata sarà pubblicata su questa pagina con la nuova data.'],
+     ['Contatti','Per domande sulla privacy puoi scrivere allo sviluppatore all\'indirizzo email indicato nella scheda di 3 Darts su Google Play.']] },
+ en: { name:'English', title:'Privacy Policy', date:'Last updated', summary:'In short: 3 Darts does not collect, send or sell any personal data. There are no accounts, no ads and no usage analytics.',
+  s:[['Who we are','3 Darts is a free app for keeping score in darts games, made by an independent developer.'],
+     ['Data collected','None. The app requires no sign-up, uses no accounts and does not collect names, email addresses, location, contacts or device identifiers.'],
+     ['Data stored on your phone','To work, the app stores only on your device: the game in progress, the team names you type, the chosen language and settings (voice, rules). This data never leaves your phone and you can delete it by uninstalling the app or clearing its data.'],
+     ['Voice','Voice announcements use your phone\'s built-in text-to-speech. The app does not use the microphone and does not record audio.'],
+     ['External services','To display fonts the app may download them from Google Fonts: at that moment Google receives the device\'s IP address, as happens with any website. The optional "Buy me a coffee" button opens PayPal: any donation is handled entirely by PayPal under its own privacy policy, and the app never receives your payment details.'],
+     ['Children','The app is not directed at children and does not collect data from anyone, including minors.'],
+     ['Changes','If this policy changes, the updated version will be published on this page with the new date.'],
+     ['Contact','For privacy questions you can write to the developer at the email address shown on the 3 Darts page on Google Play.']] },
+ es: { name:'Español', title:'Política de privacidad', date:'Última actualización', summary:'En resumen: 3 Darts no recopila, no envía y no vende ningún dato personal. No hay cuentas, ni publicidad, ni estadísticas de uso.',
+  s:[['Quiénes somos','3 Darts es una app gratuita para llevar la puntuación en partidas de dardos, creada por un desarrollador independiente.'],
+     ['Datos recopilados','Ninguno. La app no requiere registro, no usa cuentas y no recopila nombres, correos, ubicación, contactos ni identificadores del dispositivo.'],
+     ['Datos guardados en tu móvil','Para funcionar, la app guarda solo en tu dispositivo: la partida en curso, los nombres de equipo que escribes, el idioma elegido y los ajustes (voz, reglas). Estos datos nunca salen del móvil y puedes borrarlos desinstalando la app o borrando sus datos.'],
+     ['Voz','Los anuncios de voz usan la síntesis de voz integrada en el móvil. La app no usa el micrófono ni graba audio.'],
+     ['Servicios externos','Para mostrar las tipografías la app puede descargarlas de Google Fonts: en ese momento Google recibe la dirección IP del dispositivo, como ocurre con cualquier sitio web. El botón opcional "Invítame a un café" abre PayPal: las donaciones las gestiona íntegramente PayPal según su propia política de privacidad, y la app no recibe tus datos de pago.'],
+     ['Niños','La app no está dirigida a niños y no recopila datos de nadie, incluidos menores.'],
+     ['Cambios','Si esta política cambia, la versión actualizada se publicará en esta página con la nueva fecha.'],
+     ['Contacto','Para dudas sobre privacidad puedes escribir al desarrollador a la dirección de correo indicada en la ficha de 3 Darts en Google Play.']] },
+ fr: { name:'Français', title:'Politique de confidentialité', date:'Dernière mise à jour', summary:'En bref : 3 Darts ne collecte, n\'envoie et ne vend aucune donnée personnelle. Pas de compte, pas de publicité, pas de statistiques d\'utilisation.',
+  s:[['Qui sommes-nous','3 Darts est une application gratuite pour compter les points aux fléchettes, créée par un développeur indépendant.'],
+     ['Données collectées','Aucune. L\'application ne demande pas d\'inscription, n\'utilise pas de compte et ne collecte ni nom, ni e-mail, ni position, ni contacts, ni identifiant de l\'appareil.'],
+     ['Données enregistrées sur votre téléphone','Pour fonctionner, l\'application enregistre uniquement sur votre appareil : la partie en cours, les noms d\'équipe saisis, la langue choisie et les réglages (voix, règles). Ces données ne quittent jamais le téléphone et vous pouvez les effacer en désinstallant l\'application ou en effaçant ses données.'],
+     ['Voix','Les annonces vocales utilisent la synthèse vocale intégrée au téléphone. L\'application n\'utilise pas le micro et n\'enregistre aucun son.'],
+     ['Services externes','Pour afficher les polices, l\'application peut les télécharger depuis Google Fonts : Google reçoit alors l\'adresse IP de l\'appareil, comme pour n\'importe quel site web. Le bouton facultatif « Offrez-moi un café » ouvre PayPal : les dons sont entièrement gérés par PayPal selon sa propre politique de confidentialité, et l\'application ne reçoit jamais vos données de paiement.'],
+     ['Enfants','L\'application ne s\'adresse pas aux enfants et ne collecte les données de personne, mineurs compris.'],
+     ['Modifications','Si cette politique change, la version mise à jour sera publiée sur cette page avec la nouvelle date.'],
+     ['Contact','Pour toute question sur la confidentialité, écrivez au développeur à l\'adresse e-mail indiquée sur la fiche de 3 Darts sur Google Play.']] },
+ de: { name:'Deutsch', title:'Datenschutzerklärung', date:'Zuletzt aktualisiert', summary:'Kurz gesagt: 3 Darts erhebt, sendet und verkauft keine personenbezogenen Daten. Keine Konten, keine Werbung, keine Nutzungsstatistiken.',
+  s:[['Wer wir sind','3 Darts ist eine kostenlose App zum Zählen der Punkte beim Darts, entwickelt von einem unabhängigen Entwickler.'],
+     ['Erhobene Daten','Keine. Die App erfordert keine Registrierung, nutzt keine Konten und erhebt weder Namen, E-Mail-Adressen, Standort, Kontakte noch Gerätekennungen.'],
+     ['Auf deinem Handy gespeicherte Daten','Damit sie funktioniert, speichert die App nur auf deinem Gerät: das laufende Spiel, die eingegebenen Teamnamen, die gewählte Sprache und die Einstellungen (Stimme, Regeln). Diese Daten verlassen das Handy nie; du kannst sie löschen, indem du die App deinstallierst oder ihre Daten löschst.'],
+     ['Stimme','Die Sprachansagen nutzen die eingebaute Sprachausgabe des Handys. Die App verwendet kein Mikrofon und nimmt keinen Ton auf.'],
+     ['Externe Dienste','Zur Anzeige der Schriftarten kann die App diese von Google Fonts laden: Dabei erhält Google die IP-Adresse des Geräts, wie bei jeder Website. Der freiwillige Button „Spendier mir einen Kaffee“ öffnet PayPal: Spenden werden vollständig von PayPal gemäß dessen eigener Datenschutzerklärung abgewickelt; die App erhält keine Zahlungsdaten.'],
+     ['Kinder','Die App richtet sich nicht an Kinder und erhebt von niemandem Daten, auch nicht von Minderjährigen.'],
+     ['Änderungen','Wenn sich diese Erklärung ändert, wird die neue Fassung mit neuem Datum auf dieser Seite veröffentlicht.'],
+     ['Kontakt','Bei Fragen zum Datenschutz kannst du dem Entwickler an die E-Mail-Adresse schreiben, die auf der Seite von 3 Darts bei Google Play angegeben ist.']] },
+ nl: { name:'Nederlands', title:'Privacybeleid', date:'Laatst bijgewerkt', summary:'In het kort: 3 Darts verzamelt, verstuurt en verkoopt geen persoonsgegevens. Geen accounts, geen advertenties, geen gebruiksstatistieken.',
+  s:[['Wie we zijn','3 Darts is een gratis app om de score bij te houden bij darts, gemaakt door een onafhankelijke ontwikkelaar.'],
+     ['Verzamelde gegevens','Geen. De app vraagt geen registratie, gebruikt geen accounts en verzamelt geen namen, e-mailadressen, locatie, contacten of apparaat-ID\'s.'],
+     ['Gegevens op je telefoon','Om te werken bewaart de app alleen op je apparaat: het lopende spel, de teamnamen die je invoert, de gekozen taal en de instellingen (stem, regels). Deze gegevens verlaten je telefoon nooit; je kunt ze wissen door de app te verwijderen of de app-gegevens te wissen.'],
+     ['Stem','De gesproken aankondigingen gebruiken de ingebouwde spraakfunctie van je telefoon. De app gebruikt de microfoon niet en neemt geen geluid op.'],
+     ['Externe diensten','Om lettertypen te tonen kan de app ze downloaden van Google Fonts: op dat moment ontvangt Google het IP-adres van het apparaat, zoals bij elke website. De optionele knop "Trakteer me op koffie" opent PayPal: donaties worden volledig door PayPal afgehandeld volgens zijn eigen privacybeleid, en de app ontvangt nooit je betaalgegevens.'],
+     ['Kinderen','De app is niet bedoeld voor kinderen en verzamelt van niemand gegevens, ook niet van minderjarigen.'],
+     ['Wijzigingen','Als dit beleid verandert, wordt de nieuwe versie met de nieuwe datum op deze pagina gepubliceerd.'],
+     ['Contact','Voor vragen over privacy kun je de ontwikkelaar mailen op het e-mailadres dat op de pagina van 3 Darts in Google Play staat.']] },
+ pt: { name:'Português', title:'Política de privacidade', date:'Última atualização', summary:'Em resumo: a 3 Darts não recolhe, não envia e não vende quaisquer dados pessoais. Não há contas, publicidade nem estatísticas de utilização.',
+  s:[['Quem somos','A 3 Darts é uma app gratuita para marcar os pontos em jogos de dardos, criada por um programador independente.'],
+     ['Dados recolhidos','Nenhum. A app não pede registo, não usa contas e não recolhe nomes, emails, localização, contactos nem identificadores do dispositivo.'],
+     ['Dados guardados no seu telemóvel','Para funcionar, a app guarda apenas no seu dispositivo: o jogo em curso, os nomes das equipas que escreve, o idioma escolhido e as definições (voz, regras). Estes dados nunca saem do telemóvel e pode apagá-los desinstalando a app ou limpando os seus dados.'],
+     ['Voz','Os anúncios de voz usam a síntese de voz integrada no telemóvel. A app não usa o microfone nem grava áudio.'],
+     ['Serviços externos','Para mostrar os tipos de letra, a app pode descarregá-los do Google Fonts: nesse momento a Google recebe o endereço IP do dispositivo, como acontece com qualquer site. O botão opcional "Paga-me um café" abre o PayPal: os donativos são geridos inteiramente pelo PayPal segundo a sua própria política de privacidade, e a app nunca recebe os seus dados de pagamento.'],
+     ['Crianças','A app não se destina a crianças e não recolhe dados de ninguém, incluindo menores.'],
+     ['Alterações','Se esta política mudar, a versão atualizada será publicada nesta página com a nova data.'],
+     ['Contacto','Para questões de privacidade pode escrever ao programador para o endereço de email indicado na página da 3 Darts no Google Play.']] },
+ pl: { name:'Polski', title:'Polityka prywatności', date:'Ostatnia aktualizacja', summary:'W skrócie: 3 Darts nie zbiera, nie wysyła i nie sprzedaje żadnych danych osobowych. Brak kont, reklam i statystyk użytkowania.',
+  s:[['Kim jesteśmy','3 Darts to darmowa aplikacja do liczenia punktów w grze w darta, stworzona przez niezależnego twórcę.'],
+     ['Zbierane dane','Żadne. Aplikacja nie wymaga rejestracji, nie używa kont i nie zbiera imion, adresów e-mail, lokalizacji, kontaktów ani identyfikatorów urządzenia.'],
+     ['Dane zapisane w telefonie','Aby działać, aplikacja zapisuje wyłącznie na Twoim urządzeniu: bieżącą grę, wpisane nazwy drużyn, wybrany język i ustawienia (głos, zasady). Dane te nigdy nie opuszczają telefonu; możesz je usunąć, odinstalowując aplikację lub czyszcząc jej dane.'],
+     ['Głos','Komunikaty głosowe korzystają z wbudowanej w telefon syntezy mowy. Aplikacja nie używa mikrofonu i nie nagrywa dźwięku.'],
+     ['Usługi zewnętrzne','Aby wyświetlić czcionki, aplikacja może pobrać je z Google Fonts: Google otrzymuje wtedy adres IP urządzenia, jak w przypadku każdej strony internetowej. Opcjonalny przycisk „Postaw mi kawę” otwiera PayPal: darowizny obsługuje w całości PayPal zgodnie z własną polityką prywatności, a aplikacja nie otrzymuje Twoich danych płatniczych.'],
+     ['Dzieci','Aplikacja nie jest skierowana do dzieci i nie zbiera danych od nikogo, w tym od osób niepełnoletnich.'],
+     ['Zmiany','Jeśli ta polityka się zmieni, zaktualizowana wersja zostanie opublikowana na tej stronie z nową datą.'],
+     ['Kontakt','W sprawach prywatności możesz napisać do twórcy na adres e-mail podany na stronie 3 Darts w Google Play.']] },
+ sv: { name:'Svenska', title:'Integritetspolicy', date:'Senast uppdaterad', summary:'Kort sagt: 3 Darts samlar inte in, skickar inte och säljer inte några personuppgifter. Inga konton, ingen reklam, ingen användarstatistik.',
+  s:[['Vilka vi är','3 Darts är en gratis app för att hålla poängen i dartspel, gjord av en oberoende utvecklare.'],
+     ['Insamlade uppgifter','Inga. Appen kräver ingen registrering, använder inga konton och samlar inte in namn, e-postadresser, plats, kontakter eller enhets-ID.'],
+     ['Uppgifter som sparas i din mobil','För att fungera sparar appen endast på din enhet: pågående spel, lagnamnen du skriver, valt språk och inställningar (röst, regler). Uppgifterna lämnar aldrig mobilen och du kan radera dem genom att avinstallera appen eller rensa dess data.'],
+     ['Röst','Röstutropen använder mobilens inbyggda talsyntes. Appen använder inte mikrofonen och spelar inte in ljud.'],
+     ['Externa tjänster','För att visa typsnitt kan appen hämta dem från Google Fonts: då får Google enhetens IP-adress, som för vilken webbplats som helst. Den frivilliga knappen "Bjud mig på en kaffe" öppnar PayPal: donationer hanteras helt av PayPal enligt dess egen integritetspolicy, och appen får aldrig dina betalningsuppgifter.'],
+     ['Barn','Appen riktar sig inte till barn och samlar inte in uppgifter om någon, inte heller minderåriga.'],
+     ['Ändringar','Om policyn ändras publiceras den nya versionen på den här sidan med nytt datum.'],
+     ['Kontakt','Vid frågor om integritet kan du skriva till utvecklaren på e-postadressen som anges på 3 Darts sida i Google Play.']] },
+ da: { name:'Dansk', title:'Privatlivspolitik', date:'Senest opdateret', summary:'Kort fortalt: 3 Darts indsamler, sender og sælger ingen personoplysninger. Ingen konti, ingen reklamer, ingen brugsstatistik.',
+  s:[['Hvem vi er','3 Darts er en gratis app til at holde styr på point i dart, lavet af en uafhængig udvikler.'],
+     ['Indsamlede oplysninger','Ingen. Appen kræver ingen tilmelding, bruger ingen konti og indsamler ikke navne, e-mailadresser, placering, kontakter eller enheds-id.'],
+     ['Oplysninger gemt på din telefon','For at fungere gemmer appen kun på din enhed: det igangværende spil, de holdnavne du skriver, det valgte sprog og indstillingerne (stemme, regler). Oplysningerne forlader aldrig telefonen, og du kan slette dem ved at afinstallere appen eller rydde dens data.'],
+     ['Stemme','Stemmemeddelelserne bruger telefonens indbyggede talesyntese. Appen bruger ikke mikrofonen og optager ikke lyd.'],
+     ['Eksterne tjenester','For at vise skrifttyper kan appen hente dem fra Google Fonts: her modtager Google enhedens IP-adresse, som ved ethvert websted. Den valgfrie knap "Giv mig en kop kaffe" åbner PayPal: donationer håndteres helt af PayPal efter deres egen privatlivspolitik, og appen modtager aldrig dine betalingsoplysninger.'],
+     ['Børn','Appen er ikke rettet mod børn og indsamler ikke oplysninger om nogen, heller ikke mindreårige.'],
+     ['Ændringer','Hvis politikken ændres, offentliggøres den nye version på denne side med ny dato.'],
+     ['Kontakt','Har du spørgsmål om privatliv, kan du skrive til udvikleren på den e-mailadresse, der står på 3 Darts\' side i Google Play.']] },
+ no: { name:'Norsk', title:'Personvernerklæring', date:'Sist oppdatert', summary:'Kort sagt: 3 Darts samler ikke inn, sender ikke og selger ikke noen personopplysninger. Ingen kontoer, ingen reklame, ingen bruksstatistikk.',
+  s:[['Hvem vi er','3 Darts er en gratis app for å holde poengene i dartspill, laget av en uavhengig utvikler.'],
+     ['Innsamlede opplysninger','Ingen. Appen krever ingen registrering, bruker ingen kontoer og samler ikke inn navn, e-postadresser, posisjon, kontakter eller enhets-ID.'],
+     ['Opplysninger lagret på mobilen din','For å fungere lagrer appen kun på enheten din: det pågående spillet, lagnavnene du skriver, valgt språk og innstillinger (stemme, regler). Opplysningene forlater aldri mobilen, og du kan slette dem ved å avinstallere appen eller tømme dataene.'],
+     ['Stemme','Stemmemeldingene bruker mobilens innebygde talesyntese. Appen bruker ikke mikrofonen og tar ikke opp lyd.'],
+     ['Eksterne tjenester','For å vise skrifttyper kan appen hente dem fra Google Fonts: da mottar Google enhetens IP-adresse, som for ethvert nettsted. Den valgfrie knappen "Spander en kaffe" åpner PayPal: donasjoner håndteres helt av PayPal etter deres egen personvernerklæring, og appen mottar aldri betalingsopplysningene dine.'],
+     ['Barn','Appen er ikke rettet mot barn og samler ikke inn opplysninger om noen, heller ikke mindreårige.'],
+     ['Endringer','Hvis erklæringen endres, publiseres den nye versjonen på denne siden med ny dato.'],
+     ['Kontakt','Har du spørsmål om personvern, kan du skrive til utvikleren på e-postadressen som står på 3 Darts-siden i Google Play.']] }
+};
+function esc(t){ var d=document.createElement('div'); d.textContent=t; return d.innerHTML; }
+function pick(){
+  var h=(location.hash||'').slice(1); if(L[h]) return h;
+  var n=(navigator.language||'en').slice(0,2).toLowerCase(); if(n==='nb'||n==='nn') n='no';
+  return L[n]?n:'en';
+}
+function render(code){
+  var d=L[code]; document.documentElement.lang=code; document.title='3 Darts – '+d.title;
+  var h='<h1>'+esc(d.title)+'</h1><div class="date">'+esc(d.date)+': '+UPDATED+'</div><div class="box">'+esc(d.summary)+'</div>';
+  d.s.forEach(function(x){ h+='<h2>'+esc(x[0])+'</h2><p>'+esc(x[1])+'</p>'; });
+  document.getElementById('content').innerHTML=h;
+  document.getElementById('lang').value=code;
+}
+var sel=document.getElementById('lang');
+Object.keys(L).forEach(function(k){ var o=document.createElement('option'); o.value=k; o.textContent=L[k].name; sel.appendChild(o); });
+sel.addEventListener('change',function(){ history.replaceState(null,'','#'+sel.value); render(sel.value); });
+window.addEventListener('hashchange',function(){ render(pick()); });
+render(pick());
+</script>
+</body>
+</html>

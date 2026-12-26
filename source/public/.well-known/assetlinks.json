@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.threedarts.scorer",
+        "sha256_cert_fingerprints": ["BC:B4:08:81:6C:21:E3:67:FF:9D:60:05:32:70:CE:7F:13:BF:95:76:87:43:B5:2D:3E:7C:8A:C7:32:4C:54:56"]
+      }
+    }]

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>3 Darts – Segnapunti freccette</title>
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <meta name="theme-color" content="#10b981" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+    <script>
+      // Rileviamo se siamo nell'ambiente di sviluppo o anteprima di sviluppo attiva
+      // ais-dev e localhost disattivano il Service Worker per evitare cache corrotta durante le modifiche live.
+      // ais-pre (l'applicazione condivisa) abilita normalmente il Service Worker per consentire l'installazione PWA.
+      const isDevelopment = window.location.hostname.includes('ais-dev-') || window.location.hostname.includes('localhost') || window.location.protocol === 'file:';
+
+      if ('serviceWorker' in navigator) {
+        if (isDevelopment) {
+          // In sviluppo o anteprima AI Studio disattiviamo e rimuoviamo ATTIVAMENTE ogni Service Worker e Cache corrotta
+          navigator.serviceWorker.getRegistrations().then((registrations) => {
+            for (let registration of registrations) {
+              registration.unregister().then((success) => {
+                if (success) console.log('Service Worker rimosso con successo in sviluppo.');
+              });
+            }
+          });
+
+          if ('caches' in window) {
+            caches.keys().then((names) => {
+              for (let name of names) {
+                caches.delete(name).then(() => {
+                  console.log('Cache eliminata con successo:', name);
+                });
+              }
+            });
+          }
+        } else {
+          // In produzione o installato sul cellulare (fuori dai server di test), registra il service worker normalmente
+          window.addEventListener('load', () => {
+            navigator.serviceWorker.register('/sw.js')
+              .then(reg => console.log('Service Worker registrato con successo:', reg.scope))
+              .catch(err => console.error('Errore registrazione Service Worker:', err));
+          });
+        }
+      }
+    </script>
+  </body>
+</html>
+

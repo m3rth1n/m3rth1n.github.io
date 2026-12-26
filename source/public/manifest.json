@@ -1,0 +1,31 @@
+{
+  "id": "gioco-freccette-pwa",
+  "name": "3 Darts – Segnapunti freccette",
+  "short_name": "3 Darts",
+  "description": "Segnapunti per freccette: 101/301/501/701, Double In/Out, leg, 11 lingue.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f8fafc",
+  "theme_color": "#10b981",
+  "lang": "it",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

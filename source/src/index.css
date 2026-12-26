@@ -1,0 +1,41 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&family=JetBrains+Mono:wght@400;500;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-display: "Space Grotesk", sans-serif;
+}
+
+/* Custom subtle scrollbar styling for players container */
+.scrollbar-thin::-webkit-scrollbar {
+  width: 5px;
+}
+.scrollbar-thin::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.3);
+}
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: rgba(71, 85, 105, 0.5);
+  border-radius: 4px;
+}
+.scrollbar-thin::-webkit-scrollbar-thumb:hover {
+  background: rgba(16, 185, 129, 0.5);
+}
+
+@keyframes blink-green-yellow {
+  0%, 100% {
+    background-color: rgb(240, 253, 244); /* bg-emerald-50 */
+    border-color: rgb(16, 185, 129); /* border-emerald-500 */
+    box-shadow: 0 0 8px rgba(16, 185, 129, 0.4);
+  }
+  50% {
+    background-color: rgb(254, 252, 232); /* bg-yellow-50 */
+    border-color: rgb(234, 179, 8); /* border-yellow-500 */
+    box-shadow: 0 0 8px rgba(234, 179, 8, 0.4);
+  }
+}
+
+.animate-active-turn {
+  animation: blink-green-yellow 1.5s infinite ease-in-out;
+}
+

@@ -1,0 +1,8 @@
+{
+  "name": "3 Darts",
+  "description": "3 Darts – segnapunti per freccette (101, 301, 501, 701) per due o più giocatori o squadre, in 11 lingue.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
